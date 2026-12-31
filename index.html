@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>קונסולת משחקים</title>
+    <style>
+        body {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        #console {
+            background-color: #000;
+            border: 2px solid #4caf50;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            height: 400px;
+            padding: 15px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            box-sizing: border-box;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+        .input-area {
+            display: flex;
+            width: 90%;
+            max-width: 600px;
+            gap: 8px;
+        }
+        input {
+            flex: 1;
+            padding: 10px;
+            font-family: inherit;
+            font-size: 16px;
+            background: #2d2d2d;
+            color: #fff;
+            border: 1px solid #555;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 20px;
+            font-family: inherit;
+            font-size: 16px;
+            background: #4caf50;
+            color: #000;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <div id="console"></div>
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="הקלידו כאן ולחצו Enter..." autocomplete="off">
+        <button onclick="handleInput()">שלח</button>
+        <button onclick="restart()">הפעל מחדש</button>
+    </div>
+
+    <script>
+        const consoleDiv = document.getElementById('console');
+        const inputEl = document.getElementById('userInput');
+
+        let state = 'MENU'; // MENU, GOLDEN, RPS, WAIT_ENTER
+        let secretNumber = 0;
+        let attempts = 0;
+
+        function print(text) {
+            consoleDiv.textContent += text + '\n';
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+
+        function clearConsole() {
+            consoleDiv.textContent = '';
+        }
+
+        function showMenu() {
+            state = 'MENU';
+            print('=== קונסולת המשחקים ===');
+            print('בחרו משחק:');
+            print('1 - מספר הזהב');
+            print('2 - אבן, נייר ומספריים');
+            print('3 - יציאה');
+            print('הבחירה שלכם:');
+        }
+
+        function restart() {
+            clearConsole();
+            showMenu();
+            inputEl.disabled = false;
+            inputEl.focus();
+        }
+
+        function handleInput() {
+            const val = inputEl.value.trim();
+            inputEl.value = '';
+            if (state === 'EXIT') return;
+
+            print('> ' + val);
+
+            if (state === 'WAIT_ENTER') {
+                clearConsole();
+                showMenu();
+                return;
+            }
+
+            if (state === 'MENU') {
+                if (val === '1') {
+                    state = 'GOLDEN';
+                    secretNumber = Math.floor(Math.random() * 100) + 1;
+                    attempts = 0;
+                    print('\n--- מספר הזהב ---');
+                    print('חשבתי על מספר בין 1 ל-100. נסו לנחש אותו!');
+                } else if (val === '2') {
+                    state = 'RPS';
+                    print('\n--- אבן, נייר ומספריים ---');
+                    print('בחרו מהלך: 1-אבן, 2-נייר, 3-מספריים');
+                } else if (val === '3') {
+                    print('\nתודה ששיחקתם! להתראות.');
+                    state = 'EXIT';
+                    inputEl.disabled = true;
+                } else {
+                    print('קלט לא תקין. אנא הקלידו מספר בין 1 ל-3.');
+                }
+            } else if (state === 'GOLDEN') {
+                const guess = parseInt(val);
+                if (isNaN(guess) || guess < 1 || guess > 100) {
+                    print('קלט לא תקין. אנא הקלידו מספר בין 1 ל-100.');
+                    return;
+                }
+                attempts++;
+                if (guess < secretNumber) {
+                    print('מספר הזהב גדול יותר.');
+                } else if (guess > secretNumber) {
+                    print('מספר הזהב קטן יותר.');
+                } else {
+                    print(`כל הכבוד! ניחשת את המספר ${secretNumber} ב-${attempts} ניסיונות.`);
+                    print('\nלחצו Enter כדי לחזור לתפריט הראשי...');
+                    state = 'WAIT_ENTER';
+                }
+            } else if (state === 'RPS') {
+                const p = parseInt(val);
+                if (isNaN(p) || p < 1 || p > 3) {
+                    print('קלט לא תקין. אנא הקלידו מספר בין 1 ל-3.');
+                    return;
+                }
+                const names = { 1: 'אבן', 2: 'נייר', 3: 'מספריים' };
+                const c = Math.floor(Math.random() * 3) + 1;
+                print(`אתה בחרת: ${names[p]}`);
+                print(`המחשב בחר: ${names[c]}`);
+
+                if (p === c) {
+                    print('תיקו!');
+                } else if ((p === 1 && c === 3) || (p === 2 && c === 1) || (p === 3 && c === 2)) {
+                    print('ניצחת!');
+                } else {
+                    print('המחשב ניצח הפעם.');
+                }
+                print('\nלחצו Enter כדי לחזור לתפריט הראשי...');
+                state = 'WAIT_ENTER';
+            }
+        }
+
+        inputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleInput();
+        });
+
+        restart();
+    </script>
+</body>
+</html>
